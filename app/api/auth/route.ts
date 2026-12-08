@@ -14,6 +14,14 @@ export async function POST(request: NextRequest) {
         )
     }
 
+    if(body.password == null){
+        return NextResponse.json(
+            {
+                message:"password is required"
+            }
+        )
+    }
+
     const user = await prisma.user.findFirst(
         {
             where:{
@@ -26,15 +34,40 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
             {
                 message:"User not found"
+            },{
+                status : 404
+            }
+        )
+    }
+
+    if(user.status != "ACTIVE"){
+        return NextResponse.json(
+            {
+                message:"Your account is disabled. Contact administrator"
+            },{
+                status : 403
             }
         )
     }
 
     const isPasswordValid = await compare(body.password, user.password);
+
     if(isPasswordValid){
+
+        await prisma.user.update(
+            {
+                where : {
+                    id: user.id
+                },
+                data: {
+                    lastLogin : new Date()
+                }
+            }
+        )
         const secretKey  = process.env.JOSE_SECRET
         const secret = new TextEncoder().encode(secretKey)
         const token = await new jose.SignJWT({
+            id: user.id,
             email: user.email,
             firstName: user.firstName,
             lastName: user.lastName,
@@ -61,6 +94,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
             {
                 message:"Invalid password"
+            },{
+                status : 401
             }
         )
     }
