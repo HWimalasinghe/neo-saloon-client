@@ -15,35 +15,63 @@ export async function GET(request: NextRequest) {
             }
         )
     }
-
+    //pagination
     const pageNumberInString = request.nextUrl.searchParams.get("pageNumber")||"1"
     const pageSizeInString = request.nextUrl.searchParams.get("pageSize")||"10"
 
     const pageNumber = parseInt(pageNumberInString)
     const pageSize = parseInt(pageSizeInString)
     
-    console.log(
-        {
-            pageNumber: pageNumber,
-            pageSize: pageSize
-        }
-)
+    const userCount = await prisma.user.count()
+
+    const totalPages = Math.ceil(userCount/pageSize)
+    
+    if(pageNumber > totalPages){
+        return NextResponse.json(
+            {
+                message:"page number is greater than total pages",
+                totalPages: totalPages,
+            },{
+                status : 400
+            }
+        )
+    }
 
     const users = await prisma.user.findMany(
-        {select : {
-            id : true,
-            email : true,
-            phone : true,
-            firstName : true,
-            lastName : true,
-            role : true,
-            password : false,
-            status : true,
-            createdAt : true,
-            lastLogin : true,
-            privilages : true
-        }}
+        {
+            skip : (pageNumber - 1)*pageSize,
+            take :pageSize,
+            select : {
+                id : true,
+                email : true,
+                phone : true,
+                firstName : true,
+                lastName : true,
+                role : true,
+                password : false,
+                status : true,
+                createdAt : true,
+                lastLogin : true,
+                privilages : true
+            }
+        }
     )
+    //without pagination
+    // const users = await prisma.user.findMany(
+    //     {select : {
+    //         id : true,
+    //         email : true,
+    //         phone : true,
+    //         firstName : true,
+    //         lastName : true,
+    //         role : true,
+    //         password : false,
+    //         status : true,
+    //         createdAt : true,
+    //         lastLogin : true,
+    //         privilages : true
+    //     }}
+    // )
     return NextResponse.json(
         {
             message:"Users fetched successfully",
