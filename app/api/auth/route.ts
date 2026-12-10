@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
             firstName: user.firstName,
             lastName: user.lastName,
             role: user.role,
-            privileges: user.privilages
+            privilages: user.privilages
         }).setProtectedHeader({alg: "HS256"}).sign(secret)
         
         const response = NextResponse.json({

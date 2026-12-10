@@ -16,6 +16,19 @@ export async function GET(request: NextRequest) {
         )
     }
 
+    const pageNumberInString = request.nextUrl.searchParams.get("pageNumber")||"1"
+    const pageSizeInString = request.nextUrl.searchParams.get("pageSize")||"10"
+
+    const pageNumber = parseInt(pageNumberInString)
+    const pageSize = parseInt(pageSizeInString)
+    
+    console.log(
+        {
+            pageNumber: pageNumber,
+            pageSize: pageSize
+        }
+)
+
     const users = await prisma.user.findMany(
         {select : {
             id : true,
