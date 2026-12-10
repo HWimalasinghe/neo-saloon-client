@@ -75,7 +75,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
         {
             message:"Users fetched successfully",
-            data: users
+            data: users,
+            pagination : {
+                pageNumber : pageNumber,
+                pageSize : pageSize,
+                totalPages : totalPages,
+                totalCount : userCount
+            }
         }
     )
 }
