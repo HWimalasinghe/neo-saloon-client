@@ -1,7 +1,10 @@
 import prisma from "@/lib/prisma";
 import { getUser, isPrivilaged } from "@/utils/authentication";
+import {UserRegistrationRequestSchema} from "@/types/dto/UserRegistrationRequest";
+import type {UserRegistrationRequest} from "@/types/dto/UserRegistrationRequest";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
+import { error } from "console";
 
 export async function GET(request: NextRequest) {
     
@@ -90,83 +93,60 @@ export async function POST(request: NextRequest){
 
     //email, firstName, Lastname, password, phone(optinal)
     const body = await request.json()
-    if(body.email == null){
-        return NextResponse.json(
-            {
-                message:"email is required"
-            },{
-                status : 400
-            }
-        )
-    }
-    if(body.firstName == null){
-        return NextResponse.json(
-            {
-                message:"firstName is required"
-            },{
-                status : 400
-            }
-        )
-    }
-    if(body.lastName == null){
-        return NextResponse.json(
-            {
-                message:"lastName is required"
-            },{
-                status : 400
-            }
-        )
-    }
-    if(body.password == null){
-        return NextResponse.json(
-            {
-                message:"password is required"
-            },{
-                status : 400
-            }
-        )
-    }
-
-    const exsistingUser = await prisma.user.findUnique(
-        {
-            where: {
-                email: body.email
-            }
-        }
-    )
-    if(exsistingUser != null){
-        return NextResponse.json(
-            {
-                message:"user with this email already exists"
-            },{
-                status : 409
-            }
-        )
-    }
-
-    const passwordHash = await bcrypt.hash(body.password, 12)
     
-    await prisma.user.create(
-        {
-            data:{
-                email : body.email,
-                firstName : body.firstName,
-                lastName : body.lastName,
-                password : passwordHash,
-                phone : body.phone,
-            }
-        }
-    )
-    return NextResponse.json(
-        {
-            message:"User created successfully"
-        },
-        {
-            status : 201
-        }
-    )
-}
+    //validate body useing zod
+    try{
+        const parsedBody = UserRegistrationRequestSchema.parse(body)
+        console.log(parsedBody)
 
+        const exsistingUser = await prisma.user.findUnique(
+            {
+                where: {
+                    email: body.email
+                }
+            }
+        )
+        if(exsistingUser != null){
+            return NextResponse.json(
+                {
+                    message:"user with this email already exists"
+                },{
+                    status : 409
+                }
+            )
+        }
+
+        const passwordHash = await bcrypt.hash(body.password, 12)
+        
+        await prisma.user.create(
+            {
+                data:{
+                    email : body.email,
+                    firstName : body.firstName,
+                    lastName : body.lastName,
+                    password : passwordHash,
+                    phone : body.phone,
+                }
+            }
+        )
+        return NextResponse.json(
+            {
+                message:"User created successfully"
+            },
+            {
+                status : 201
+            }
+        )
+    }catch{
+        return NextResponse.json(
+            {
+                message:"Invalid request body"
+            },{
+                status : 400
+            }
+        )
+    }
+}
 export async function PUT(request: NextRequest){
 
     const id = request.nextUrl.searchParams.get("id")
