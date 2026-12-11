@@ -24,4 +24,5 @@ model User {
   createdAt DateTime @default(now())
   lastLogin DateTime?
   privilages String[] // ["CreateProduct", "UpdateProduct", "DeleteProduct", "CreateUser", "UpdateUser", "DeleteUser"]
+  profileImage String @default("/images/default-profile.png")
 }

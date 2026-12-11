@@ -181,10 +181,100 @@ export async function PUT(request: NextRequest){
             }
         )
     }
+
+    const body = await request.json()
     
     if(requestedUser.id == id){
-        //try to update own account,
+        //try to update own account, nver allow update their own role, status and privileges
+        const user = await prisma.user.findUnique(
+            {
+                where:{
+                    id : id
+                }
+            }
+        )
+        if(user == null){
+            return NextResponse.json(
+                {
+                    message:"user not found"
+                },{
+                    status : 404
+                }
+            )
+        }
+
+        await prisma.user.update(
+            {
+                where:{
+                    id : id
+                },
+                data: {
+                    email : body.email || user.email,
+                    firstName : body.firstName || user.firstName,
+                    lastName : body.lastName || user.lastName,
+                    phone : body.phone || user.phone,
+                    profileImage : body.profileImage || user.profileImage // should be included to token
+                }
+            }
+        )
+        return NextResponse.json(
+            {
+                message:"User updated successfully"
+            }
+        )
+
     }else{
         //try to update other account,
+        const havePrivilage = await isPrivilaged(request, "users:edit")
+        if(!havePrivilage){
+            return NextResponse.json(
+                {
+                    message:"you don't have the privilages to edit other users"
+                },{
+                    status : 403
+                }
+            )
+        }
+
+        const user = await prisma.user.findUnique(
+            {
+                where:{
+                    id : id || "0000"
+                }
+            }
+        )
+        if(user == null){
+            return NextResponse.json(
+                {
+                    message:"user not found"
+                },{
+                    status : 404
+                }
+            )
+        }
+
+        await prisma.user.update(
+            {
+                where:{
+                    id : id||"000"
+                },
+                data:{
+                    email: body.email || user.email,
+                    firstName : body.firstName || user.firstName,
+                    lastName : body.lastName || user.lastName,
+                    phone : body.phone || user.phone,
+                    profileImage : body.profileImage || user.profileImage,
+                    role: body.role || user.role,
+                    status: body.status || user.status,
+                    privilages: body.privilages || user.privilages
+                }
+            }
+        )
+
+        return NextResponse.json(
+            {
+                message: "User Update Successfully..."
+            }
+        )
     }
 }
