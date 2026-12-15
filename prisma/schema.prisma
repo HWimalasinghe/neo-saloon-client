@@ -26,3 +26,37 @@ model User {
   privilages String[] // ["CreateProduct", "UpdateProduct", "DeleteProduct", "CreateUser", "UpdateUser", "DeleteUser"]
   profileImage String @default("/images/default-profile.png")
 }
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DELETED
+}
+
+model Product {
+  id String @id @default(uuid())
+  sku String @unique
+  name String
+  altNames String[] @default([])
+  description String
+  stock Int @default(0)
+  status ProductStatus @default(ACTIVE)
+  price Float
+  compareAt Float?
+  brand String?
+  model String?
+  media Media[]
+}
+
+enum MediaType{
+  IMAGE
+  VIDEO
+}
+
+model Media{
+  id String @id @default(uuid())
+  url String
+  type MediaType
+  productId String
+  product Product @relation(references: [id], fields: [productId])
+}
