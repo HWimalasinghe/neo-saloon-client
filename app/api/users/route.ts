@@ -8,6 +8,7 @@ import { error } from "console";
 import z from "zod";
 import { UserSelfUpdateRequestSchema } from "@/types/dto/UserSelfUpdateRequest";
 import { UserUpdatedByAdminRequestSchema } from "@/types/dto/UserUserUpdatedByAdminRequest";
+import getPaginationInfo from "@/utils/pageInfoRetrival";
 
 export async function GET(request: NextRequest) {
     
@@ -21,18 +22,21 @@ export async function GET(request: NextRequest) {
             }
         )
     }
-    //pagination
-    const pageNumberInString = request.nextUrl.searchParams.get("pageNumber")||"1"
-    const pageSizeInString = request.nextUrl.searchParams.get("pageSize")||"10"
+    //pagination : before centralized
+    // const pageNumberInString = request.nextUrl.searchParams.get("pageNumber")||"1"
+    // const pageSizeInString = request.nextUrl.searchParams.get("pageSize")||"10"
 
-    const pageNumber = parseInt(pageNumberInString)
-    const pageSize = parseInt(pageSizeInString)
+    // const pageNumber = parseInt(pageNumberInString)
+    // const pageSize = parseInt(pageSizeInString)
+
+    //after pagination centralized
+    const params = getPaginationInfo(request)
     
     const userCount = await prisma.user.count()
 
-    const totalPages = Math.ceil(userCount/pageSize)
+    const totalPages = Math.ceil(userCount/params.pageSize)
     
-    if(pageNumber > totalPages){
+    if(params.pageNumber > totalPages){
         return NextResponse.json(
             {
                 message:"page number is greater than total pages",
@@ -45,8 +49,8 @@ export async function GET(request: NextRequest) {
 
     const users = await prisma.user.findMany(
         {
-            skip : (pageNumber - 1)*pageSize,
-            take :pageSize,
+            skip : (params.pageNumber - 1)*params.pageSize,
+            take :params.pageSize,
             select : {
                 id : true,
                 email : true,
@@ -83,8 +87,8 @@ export async function GET(request: NextRequest) {
             message:"Users fetched successfully",
             data: users,
             pagination : {
-                pageNumber : pageNumber,
-                pageSize : pageSize,
+                pageNumber : params.pageNumber,
+                pageSize : params.pageSize,
                 totalPages : totalPages,
                 totalCount : userCount
             }

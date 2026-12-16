@@ -1,12 +1,42 @@
+import { ProductStatus } from "@/app/generated/prisma/enums";
 import prisma from "@/lib/prisma";
 import ProductCreationSchema from "@/types/dto/ProductCreationRequest";
 import { isPrivilaged } from "@/utils/authentication";
+import getPaginationInfo from "@/utils/pageInfoRetrival";
 import { NextRequest, NextResponse } from "next/server";
 import { parse } from "path";
 import z from "zod";
 
 export async function GET(request: NextRequest){
-    
+
+    const params = getPaginationInfo(request)
+
+    const totalProducts = await prisma.product.count()
+    const totalPages = Math.ceil (totalProducts/ params.pageSize)
+
+    const products = await prisma.product.findMany(
+        {
+            skip : (params.pageNumber - 1)* params.pageSize,
+            take: params.pageSize,
+            include:{
+                media: true
+            }
+        }
+    )
+    return NextResponse.json(
+        {
+            message : "Product Fetched Successsfully",
+            products : products,
+            pagination :{
+                pageNumber : params.pageNumber,
+                pageSize : params.pageSize,
+                totalPages : totalPages,
+                totalCount : totalProducts
+            }
+        }
+    )
+
+
 }
 
 export async function POST(request: NextRequest){
@@ -79,4 +109,76 @@ export async function POST(request: NextRequest){
             }
         )
     }
+}
+export async function DELETE(request: NextRequest){
+
+    const hasPrivilege = await isPrivilaged(request, "product:delete")
+
+    if(!hasPrivilege){
+        return NextResponse.json(
+            {
+                message: "You do not have the pricilege to delete products!"
+            },{
+                status : 403
+            }
+        )
+    }
+
+    const id = request.nextUrl.searchParams.get("id")
+    if(id == null){
+        return NextResponse.json(
+            {
+                message: "product id is required!"
+            },{
+                status : 400
+            }
+        )
+    }
+
+    try{
+        const exsistingProduct = await prisma.product.findUnique(
+            {
+                where : {
+                    id : id
+                }
+            }
+        )
+        
+        if(exsistingProduct == null ){
+            return NextResponse.json(
+                {
+                    message : "Product Not found!"
+                },{
+                    status : 404
+                }
+            )
+        }
+        await prisma.product.update(
+            {
+                where : {
+                    id : id
+                },
+                data: {
+                    status : ProductStatus.DELETED
+                }
+            }
+
+        )
+        return NextResponse.json(
+            {
+                message : "Product deleted successfully"
+            },{
+                status : 200
+            }
+        )
+    }catch(error){
+        return NextResponse.json(
+            {
+                message : "Internal Server Errror"
+            },{
+                status : 500
+            }
+        )
+    }
+
 }
