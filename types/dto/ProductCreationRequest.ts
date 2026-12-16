@@ -11,8 +11,8 @@ const ProductCreationSchema = z.object(
         description: z.string(),
         stock: z.number().int().min(0),
         status: ProductStatusEnum.optional().default("ACTIVE"),
-        proce: z.number().min(0),
-        compareAT: z.number().min(0).optional(),
+        price: z.number().min(0),
+        compareAt: z.number().min(0).optional(),
         brand: z.string().max(100).optional(),
         model: z.string().max(100).optional(),
         media: z.array(
@@ -25,3 +25,6 @@ const ProductCreationSchema = z.object(
         )
     }
 )
+
+export default ProductCreationSchema
+export type ProductCreationRequest = z.infer<typeof ProductCreationSchema>
